@@ -8,7 +8,7 @@
             }
         ],
         "Description": "GitHub-style contribution grid for your habits",
-        "Icon": "office-calendar",
+        "Icon": "habit-tracker",
         "Category": "Utilities",
         "License": "MIT",
         "Version": "1.0",

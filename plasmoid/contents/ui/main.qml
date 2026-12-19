@@ -31,19 +31,25 @@ PlasmoidItem {
     // ---------- look ----------
     readonly property bool darkTheme:
         Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
+    // Muted, earthy ramps. Every level - even a single check-in - is at least 3:1 against an
+    // empty day, and the ramp always runs from quiet to strong (darker on light, brighter on dark).
     readonly property var palettes: ({
-        green:  { dark: ["#0e4429", "#006d32", "#26a641", "#39d353"], light: ["#9be9a8", "#40c463", "#30a14e", "#216e39"] },
-        blue:   { dark: ["#0c2d6b", "#1f4fa8", "#3b82f6", "#93c5fd"], light: ["#bfdbfe", "#60a5fa", "#2563eb", "#1e3a8a"] },
-        purple: { dark: ["#3b0764", "#6b21a8", "#a855f7", "#d8b4fe"], light: ["#e9d5ff", "#c084fc", "#9333ea", "#581c87"] },
-        orange: { dark: ["#431407", "#9a3412", "#f97316", "#fdba74"], light: ["#fed7aa", "#fb923c", "#ea580c", "#7c2d12"] },
-        pink:   { dark: ["#500724", "#9d174d", "#ec4899", "#f9a8d4"], light: ["#fbcfe8", "#f472b6", "#db2777", "#831843"] }
+        green:  { dark: ["#4b8a53", "#5ea868", "#90c397", "#c8e2cc"], light: ["#538e5b", "#437249", "#345939", "#253e28"] },
+        blue:   { dark: ["#407fc8", "#6a9cd4", "#99bbe1", "#cbdcf0"], light: ["#5983b4", "#436a95", "#345273", "#253a52"] },
+        purple: { dark: ["#9768c6", "#ae89d2", "#c7ade0", "#e3d6ef"], light: ["#9473b4", "#7c57a1", "#60437d", "#442f58"] },
+        orange: { dark: ["#b76a27", "#d6853f", "#e3ac7d", "#f1d6bf"], light: ["#b76f31", "#945a27", "#72451e", "#513216"] },
+        pink:   { dark: ["#cc5184", "#d97ba2", "#e5a5c0", "#f2d2e0"], light: ["#ba6689", "#a3496e", "#7e3955", "#5a293d"] }
     })
     readonly property var levels: (palettes[paletteName] || palettes.green)[darkTheme ? "dark" : "light"]
-    readonly property color accent: darkTheme ? levels[3] : levels[2]
+    readonly property color accent: levels[2]
+    readonly property color onAccent: darkTheme ? "#1d1c1a" : "#fbf9f5"
     readonly property color textColor: Kirigami.Theme.textColor
-    readonly property color emptyColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.12)
+    readonly property color emptyColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.08)
+    readonly property color hairline: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.1)
     readonly property real gu: Kirigami.Units.gridUnit
     readonly property int gap: 3
+    // height of one habit in the large view: header, month labels, 7 rows of squares
+    readonly property real blockHeight: Math.ceil(gu * 1.4 + gu * 0.9 + 7 * Math.round(gu * 0.65) + 6 * gap + 4)
 
     function cellColor(day) {
         if (day === null) return "transparent"
@@ -72,6 +78,9 @@ PlasmoidItem {
         const all = []
         h.weeks.forEach(w => w.days.forEach(d => { if (d !== null) all.push(d) }))
         return all.slice(-n)
+    }
+    function stats(h) {
+        return (h.today > 0 ? h.today + " today · " : "") + h.streak + "-day streak · best " + h.best
     }
     function describe(name, d) {
         const label = Qt.formatDate(new Date(d.date + "T12:00:00"), "ddd, MMM d")
@@ -115,8 +124,8 @@ PlasmoidItem {
         height: size
         radius: Math.max(2, size * 0.2)
         color: root.cellColor(day)
-        border.width: hover.hovered && day !== null ? 1 : 0
-        border.color: Kirigami.Theme.highlightColor
+        border.width: hover.hovered && day !== null ? 1.5 : 0
+        border.color: root.textColor
         HoverHandler {
             id: hover
             enabled: cell.day !== null
@@ -153,20 +162,23 @@ PlasmoidItem {
         }
     }
 
-    component CheckButton: Rectangle {   // round "+" (or ✓) button
+    component CheckButton: Rectangle {   // round "+" (or ✓) button: outlined until done, filled once done
         id: btn
         property var habit
         property real size: root.gu * 1.8
+        readonly property bool done: habit && habit.today > 0
         width: size
         height: size
         radius: size / 2
-        color: habit && habit.today > 0 ? root.accent : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.12)
+        color: done ? root.accent : (btnHover.hovered ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.12) : "transparent")
+        border.width: done ? 0 : 1.5
+        border.color: root.accent
         Text {
             anchors.centerIn: parent
-            text: btn.habit && btn.habit.today > 0 ? "✓" : "+"
-            color: btn.habit && btn.habit.today > 0 ? (root.darkTheme ? "#0d1117" : "white") : root.textColor
+            text: btn.done ? "✓" : "+"
+            color: btn.done ? root.onAccent : root.accent
             font.pixelSize: btn.size * 0.55
-            font.bold: true
+            font.weight: Font.DemiBold
         }
         TapHandler {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -189,16 +201,20 @@ PlasmoidItem {
         Layout.preferredWidth: root.gu * 20
         Layout.preferredHeight: root.gu * 12
 
+        // large only once whole habit blocks fit (two, or all of them) - otherwise the strips read better than a clipped grid
+        readonly property real blocksRoom: height - 2 * content.anchors.margins - root.gu * 1.2 + Kirigami.Units.largeSpacing
+        readonly property bool largeFits: Math.floor(blocksRoom / (root.blockHeight + Kirigami.Units.largeSpacing))
+                                          >= Math.min(2, Math.max(1, root.shown.length))
         readonly property string size: (width < root.gu * 11 && height < root.gu * 11) ? "small"
-                                     : (height < root.gu * 11 ? "medium" : "large")
+                                     : (largeFits ? "large" : "medium")
 
         Rectangle {   // "card" style
             anchors.fill: parent
             visible: root.tileStyle === "card"
-            radius: root.gu
-            color: root.darkTheme ? Qt.rgba(0.086, 0.106, 0.133, 0.9) : Qt.rgba(1, 1, 1, 0.92)
+            radius: Math.round(root.gu * 0.75)
+            color: root.darkTheme ? Qt.rgba(0.114, 0.110, 0.102, 0.94) : Qt.rgba(0.984, 0.976, 0.961, 0.96)   // warm charcoal / warm paper
             border.width: 1
-            border.color: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.08)
+            border.color: root.hairline
         }
 
         Loader {
@@ -237,7 +253,7 @@ PlasmoidItem {
                 id: nameLabel
                 anchors { left: parent.left; right: parent.right; top: parent.top }
                 text: h.name
-                font.bold: true
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
             Column {
@@ -246,12 +262,13 @@ PlasmoidItem {
                     text: h.streak
                     color: h.streak > 0 ? root.accent : root.textColor
                     font.pixelSize: root.gu * 2.6
-                    font.bold: true
+                    font.weight: Font.Light
+                    font.features: { "tnum": 1 }
                 }
                 PlasmaComponents.Label {
                     text: "day streak"
                     font: Kirigami.Theme.smallFont
-                    opacity: 0.7
+                    opacity: 0.65
                 }
             }
             Row {
@@ -288,8 +305,8 @@ PlasmoidItem {
             readonly property int fits: Math.max(1, Math.floor((height - todayLabel.height) / (root.gu * 1.5)))
             PlasmaComponents.Label {
                 id: todayLabel
-                text: "Today · " + root.habits.filter(h => h.today > 0).length + "/" + root.habits.length
-                font.bold: true
+                text: "Today · " + root.habits.filter(h => h.today > 0).length + " of " + root.habits.length
+                font.weight: Font.DemiBold
             }
             Repeater {
                 model: root.shown.slice(0, parent.fits)
@@ -303,7 +320,7 @@ PlasmoidItem {
                         radius: width / 2
                         color: modelData.today > 0 ? root.accent : "transparent"
                         border.width: modelData.today > 0 ? 0 : 1.5
-                        border.color: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.5)
+                        border.color: root.accent
                     }
                     PlasmaComponents.Label {
                         text: modelData.name
@@ -332,11 +349,11 @@ PlasmoidItem {
             RowLayout {
                 id: header
                 anchors { left: parent.left; right: parent.right; top: parent.top }
-                PlasmaComponents.Label { text: ms.h.name; font.bold: true; elide: Text.ElideRight; Layout.maximumWidth: ms.width * 0.45 }
+                PlasmaComponents.Label { text: ms.h.name; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.maximumWidth: ms.width * 0.45 }
                 PlasmaComponents.Label {
-                    text: "streak " + ms.h.streak + "d · best " + ms.h.best + "d"
+                    text: root.stats(ms.h)
                     font: Kirigami.Theme.smallFont
-                    opacity: 0.7
+                    opacity: 0.65
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -357,7 +374,9 @@ PlasmoidItem {
         Column {
             id: ml
             spacing: Kirigami.Units.smallSpacing
-            readonly property real rowH: root.gu * 1.3
+            // rows breathe into spare height (up to 2 grid units) instead of bunching at the top
+            readonly property real rowH: Math.max(root.gu * 1.3, Math.min(root.gu * 2,
+                (height + spacing) / Math.max(1, root.shown.length) - spacing))
             readonly property int fits: Math.max(1, Math.floor((height + spacing) / (rowH + spacing)))
             readonly property real nameW: Math.min(root.gu * 6, width * 0.3)
             readonly property real cell: root.gu * 0.75
@@ -424,12 +443,11 @@ PlasmoidItem {
                             width: lv.width
                             RowLayout {
                                 width: parent.width
-                                PlasmaComponents.Label { text: block.modelData.name; font.bold: true; elide: Text.ElideRight; Layout.maximumWidth: lv.width * 0.4 }
+                                PlasmaComponents.Label { text: block.modelData.name; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.maximumWidth: lv.width * 0.4 }
                                 PlasmaComponents.Label {
-                                    text: (block.modelData.today > 0 ? "✓ " + block.modelData.today + " · " : "")
-                                          + "streak " + block.modelData.streak + "d · best " + block.modelData.best + "d"
+                                    text: root.stats(block.modelData)
                                     font: Kirigami.Theme.smallFont
-                                    opacity: 0.7
+                                    opacity: 0.65
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -447,7 +465,7 @@ PlasmoidItem {
                                         x: index * (lv.cell + root.gap)
                                         text: modelData.month
                                         font: Kirigami.Theme.smallFont
-                                        opacity: 0.6
+                                        opacity: 0.55
                                     }
                                 }
                             }
@@ -455,6 +473,11 @@ PlasmoidItem {
                         }
                     }
                 }
+            }
+            Rectangle {   // separates the scrolling grids from the hint line
+                anchors { left: parent.left; right: parent.right; bottom: hint.top; bottomMargin: Kirigami.Units.smallSpacing / 2 }
+                height: 1
+                color: root.hairline
             }
             PlasmaComponents.Label {
                 id: hint

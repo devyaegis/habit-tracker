@@ -15,6 +15,33 @@ if command -v kpackagetool6 >/dev/null 2>&1; then
   fi
 fi
 
+# "Habit Tracker" in the app menu: the same widget, opened in its own window (pin it to the taskbar like any app)
+APPS="$HOME/.local/share/applications"
+ICONS="$HOME/.local/share/icons/hicolor/scalable/apps"
+mkdir -p "$APPS" "$ICONS"
+cp plasmoid/icon.svg "$ICONS/habit-tracker.svg"
+if command -v plasmawindowed >/dev/null 2>&1; then
+  cat > "$APPS/habit-tracker.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Habit Tracker
+GenericName=Habit tracker
+Comment=Your habits as contribution grids: check in, see streaks
+Exec=plasmawindowed dev.habittracker.widget
+Icon=habit-tracker
+Terminal=false
+StartupNotify=true
+Categories=Utility;Qt;KDE;
+Keywords=habit;streak;tracker;goals;
+DESKTOP
+  update-desktop-database "$APPS" 2>/dev/null || true
+  gtk-update-icon-cache -q "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
+  command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+  echo "Added Habit Tracker to the app menu (opens the widget in its own window)"
+else
+  echo "plasmawindowed not found (it comes with plasma-workspace), so no app-menu entry was added"
+fi
+
 # Make sure the shell can find the commands in ~/.local/bin (zsh, bash and fish), once
 add_to_path() {
   local line='export PATH="$HOME/.local/bin:$PATH"' added=""

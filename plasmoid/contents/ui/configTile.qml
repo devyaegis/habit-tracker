@@ -66,11 +66,11 @@ KCM.SimpleKCM {
             textRole: "text"
             valueRole: "value"
             model: [
-                { text: "Green (GitHub)", value: "green" },
-                { text: "Blue", value: "blue" },
-                { text: "Purple", value: "purple" },
-                { text: "Orange", value: "orange" },
-                { text: "Pink", value: "pink" }
+                { text: "Forest", value: "green" },
+                { text: "Slate blue", value: "blue" },
+                { text: "Plum", value: "purple" },
+                { text: "Clay", value: "orange" },
+                { text: "Rose", value: "pink" }
             ]
             Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_palette))
             onActivated: page.cfg_palette = currentValue

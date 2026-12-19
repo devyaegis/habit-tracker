@@ -6,7 +6,7 @@ A GitHub-contributions-style habit tracker for Linux: a `habit` terminal command
 
 ## Goal
 
-Keep habits in view without opening an app. Every check-in makes that day's square a darker green, so a year of consistency (or a missed week) is visible at a glance on the desktop. Checking in takes one short command or one click, and the data is a single JSON file that other scripts can read.
+Keep habits in view without opening an app. Every check-in makes that day's square a deeper shade, so a year of consistency (or a missed week) is visible at a glance on the desktop. Checking in takes one short command or one click, and the data is a single JSON file that other scripts can read.
 
 ## Features
 
@@ -40,11 +40,13 @@ cd habit-tracker
 ./install.sh
 ```
 
-`install.sh` does three things:
+`install.sh` does four things:
 
 1. Copies `habit.py` to `~/.local/bin/habit`.
 2. If `kpackagetool6` is present (KDE Plasma 6), installs the widget, or updates it if it is already installed.
-3. Adds `~/.local/bin` to your `PATH` in `~/.zshrc` and `~/.bashrc` (and fish, if installed) when it is not already there.
+3. Adds **Habit Tracker** to the app menu, with its icon: it opens the same widget in its own window
+   (`plasmawindowed dev.habittracker.widget`), so you can launch it or pin it to the taskbar like an app.
+4. Adds `~/.local/bin` to your `PATH` in `~/.zshrc` and `~/.bashrc` (and fish, if installed) when it is not already there.
 
 Without Plasma you get the command only.
 
@@ -94,7 +96,7 @@ Right-click the widget and choose **Configure** to set:
 
 - **Show:** all habits or one habit. Add the widget several times, one per habit, for a grid of tiles.
 - **Style:** frosted glass (Plasma's blurred panel, the default), solid card or transparent.
-- **Colour:** green (GitHub), blue, purple, orange or pink. Shades adapt to light and dark Plasma themes.
+- **Colour:** forest (default), slate blue, plum, clay or rose. Shades adapt to light and dark Plasma themes.
 
 Click the round button to check in today and right-click it to undo. Click a square to add a check-in for that day and right-click to remove one. In the large layout, hovering a square shows its date and count.
 
@@ -145,9 +147,10 @@ The tests cover shading, streaks and grid alignment, and run the real command ag
 
 ```
 habit.py                 the habit command (Python 3, standard library only)
-install.sh               installs the command and the widget
+install.sh               installs the command, the widget and the app-menu entry
 plasmoid/                the KDE Plasma 6 widget (QML)
   metadata.json
+  icon.svg                    the app and widget icon
   contents/ui/main.qml        the tile and its layouts
   contents/ui/configTile.qml  the Configure page
   contents/config/            settings schema

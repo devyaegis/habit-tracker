@@ -24,7 +24,8 @@ DATA_DIR = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "sha
 DATA_FILE = DATA_DIR / "habits.json"
 
 # GitHub dark-theme contribution colors (empty -> darkest green... brightest)
-COLORS = [(22, 27, 34), (14, 68, 41), (0, 109, 50), (38, 166, 65), (57, 211, 83)]
+# empty, then the widget's dark "forest" ramp: one check-in is already >=3:1 against an empty day
+COLORS = [(58, 57, 54), (75, 138, 83), (94, 168, 104), (144, 195, 151), (200, 226, 204)]
 PLAIN = [".", "░", "▒", "▓", "█"]  # fallback when colors are off
 USE_COLOR = sys.stdout.isatty() and "NO_COLOR" not in os.environ
 DEFAULT_GOAL = 4
