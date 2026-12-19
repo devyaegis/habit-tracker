@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Id": "dev.habittracker.widget",
+        "Name": "Habit Tracker",
+        "Authors": [
+            {
+                "Name": "Gabriel Cascolan"
+            }
+        ],
+        "Description": "GitHub-style contribution grid for your habits",
+        "Icon": "office-calendar",
+        "Category": "Utilities",
+        "License": "MIT",
+        "Version": "1.0",
+        "Website": "https://github.com/devyaegis/habit-tracker"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
